@@ -11,6 +11,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
@@ -94,6 +95,9 @@ def _prompt(user_id: int, text: str, cart_text: str) -> str:
   iPhone 14 і iPhone 14 Pro, Galaxy A55 і A54 — різні моделі. Якщо для моделі клієнта чохла чи скла немає,
   чесно скажи це і запропонуй те, що підходить (зарядки, кабелі, навушники), або менеджера.
   Якщо клієнт не назвав модель телефона, а питає чохол чи скло — спершу уточни модель.
+  НІКОЛИ не пропонуй чохол чи скло для іншої моделі як «заміну» — він фізично не підійде.
+  Замість цього запропонуй універсальне: зарядку, кабель, павербанк, навушники — або менеджера.
+- Не пиши в тексті id товарів (на кшталт [c01]) — їх бачить лише бот, клієнту вони незрозумілі.
 - "products": 1–3 id товарів, які варто показати клієнту зараз (найкращі під запит). Порожньо, якщо не доречно.
 - "intent": "add" — клієнт просить покласти конкретний товар у кошик («додайте», «давайте його», «беру цей»).
   Тоді в "products" — саме ті товари, які додати (з історії розмови, якщо він каже «його», «цей»).
@@ -148,6 +152,7 @@ def parse(raw_text: str) -> Answer:
     a.intent = raw.get("intent") if raw.get("intent") in ("answer", "add", "order", "manager") else "answer"
     reply = raw.get("reply")
     a.reply = reply.strip()[:1200] if isinstance(reply, str) else ""
+    a.reply = re.sub(r"\s*\[[a-z]\d{2}\]", "", a.reply)   # про всяк випадок прибираємо службові id
     # лишаємо тільки ті id, які справді є в каталозі
     a.products = [p for p in (raw.get("products") or []) if isinstance(p, str) and catalog.get(p)][:3]
     return a

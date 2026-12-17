@@ -105,10 +105,11 @@ def cart_view(user_id: int):
     lines += ["", f"Разом: <b>{money(total)}</b>", delivery_note(total)]
     kb = InlineKeyboardBuilder()
     for i in items:
-        kb.row(InlineKeyboardButton(text="➖", callback_data=f"dec:{i['id']}"),
-               InlineKeyboardButton(text=f"{catalog.get(i['id']).name[:30]} ×{i['qty']}",
-                                    callback_data=f"p:{i['id']}"),
-               InlineKeyboardButton(text="➕", callback_data=f"inc:{i['id']}"))
+        # назва — окремою кнопкою на всю ширину, щоб не обрізалась; під нею − і +
+        kb.row(InlineKeyboardButton(text=f"{catalog.get(i['id']).name} · {i['qty']} шт.",
+                                    callback_data=f"p:{i['id']}"))
+        kb.row(InlineKeyboardButton(text="− 1", callback_data=f"dec:{i['id']}"),
+               InlineKeyboardButton(text="+ 1", callback_data=f"inc:{i['id']}"))
     kb.row(InlineKeyboardButton(text="✅ Оформити замовлення", callback_data="co"))
     kb.row(InlineKeyboardButton(text="🗑 Очистити", callback_data="clr"))
     return "\n".join(lines), kb.as_markup()
@@ -199,7 +200,7 @@ def confirm_kb():
     kb = InlineKeyboardBuilder()
     kb.button(text="✅ Підтвердити замовлення", callback_data="co:ok")
     kb.button(text="✏️ Змінити дані", callback_data="co:edit")
-    kb.button(text="✖️ Скасувати", callback_data="co:cancel")
+    kb.button(text="❌ Скасувати", callback_data="co:cancel")
     kb.adjust(1)
     return kb.as_markup()
 
